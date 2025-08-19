@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asta delle Competenze - Gioco Interattivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .auction-card {
+            transition: all 0.3s ease;
+            transform: scale(1);
+        }
+        
+        .auction-card:hover {
+            transform: scale(1.02);
+        }
+        
+        .auction-card.sold {
+            opacity: 0.6;
+            transform: scale(0.95);
+        }
+        
+        .bid-animation {
+            animation: bidPulse 0.5s ease-in-out;
+        }
+        
+        @keyframes bidPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .winner-celebration {
+            animation: celebrate 1s ease-in-out;
+        }
+        
+        @keyframes celebrate {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-5deg); }
+            75% { transform: rotate(5deg); }
+        }
+        
+        .team-card {
+            transition: all 0.3s ease;
+        }
+        
+        .team-card.active {
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="p-4">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-6xl font-bold text-white mb-4">🎯 ASTA DELLE COMPETENZE</h1>
+            <p class="text-2xl text-white opacity-90">Gioco interattivo per la Terza Media</p>
+        </div>
+
+        <!-- Game Setup -->
+        <div id="setupScreen" class="bg-white rounded-lg p-8 mb-8">
+            <h2 class="text-4xl font-bold text-purple-800 mb-6 text-center">⚙️ Configurazione Gioco</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-2xl font-bold text-blue-700 mb-4">👥 Squadre (6 squadre)</h3>
+                    <div class="space-y-3">
+                        <input type="text" id="team1" placeholder="Nome Squadra 1" class="w-full p-3 border rounded-lg text-lg" value="I Creativi">
+                        <input type="text" id="team2" placeholder="Nome Squadra 2" class="w-full p-3 border rounded-lg text-lg" value="Gli Strateghi">
+                        <input type="text" id="team3" placeholder="Nome Squadra 3" class="w-full p-3 border rounded-lg text-lg" value="I Leader">
+                        <input type="text" id="team4" placeholder="Nome Squadra 4" class="w-full p-3 border rounded-lg text-lg" value="I Comunicatori">
+                        <input type="text" id="team5" placeholder="Nome Squadra 5" class="w-full p-3 border rounded-lg text-lg" value="I Problem Solver">
+                        <input type="text" id="team6" placeholder="Nome Squadra 6" class="w-full p-3 border rounded-lg text-lg" value="Gli Innovatori">
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-2xl font-bold text-green-700 mb-4">💰 Impostazioni</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-lg font-semibold mb-2">Gettoni per squadra:</label>
+                            <input type="number" id="tokensPerTeam" value="20" min="10" max="50" class="w-full p-3 border rounded-lg text-lg">
+                        </div>
+                        <div>
+                            <label class="block text-lg font-semibold mb-2">Tempo per offerta (secondi):</label>
+                            <input type="number" id="bidTime" value="30" min="15" max="60" class="w-full p-3 border rounded-lg text-lg">
+                        </div>
+                        <div class="bg-yellow-100 p-4 rounded-lg">
+                            <p class="text-lg text-yellow-800"><strong>📋 Regole:</strong></p>
+                            <ul class="text-base text-yellow-700 mt-2">
+                                <li>• Ogni squadra ha 20 gettoni</li>
+                                <li>• 14 competenze all'asta</li>
+                                <li>• Vince chi ottiene più punti</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-8">
+                <button onclick="startGame()" class="bg-purple-600 hover:bg-purple-700 text-white px-12 py-4 rounded-lg text-2xl font-bold transition-all">
+                    🚀 Inizia il Gioco!
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="hidden">
+            <!-- Teams Display -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+                <div id="teams-container"></div>
+            </div>
+
+            <!-- Current Auction -->
+            <div id="currentAuction" class="bg-white rounded-lg p-8 mb-8">
+                <div class="text-center mb-6">
+                    <h2 class="text-4xl font-bold text-purple-800 mb-2">🎯 Competenza in Asta</h2>
+                    <div id="auctionProgress" class="text-xl text-gray-600"></div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="text-center">
+                        <div id="currentSkillCard" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white p-8 rounded-lg mb-6">
+                            <!-- Skill card content will be inserted here -->
+                        </div>
+                        
+                        <div id="currentBid" class="bg-gray-100 p-6 rounded-lg">
+                            <p class="text-2xl font-bold text-gray-800">Offerta Attuale: <span id="bidAmount">0</span> gettoni</p>
+                            <p class="text-lg text-gray-600">Squadra: <span id="bidTeam">Nessuna</span></p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-2xl font-bold text-blue-700 mb-4">💰 Fai la tua offerta</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-lg font-semibold mb-2">Seleziona Squadra:</label>
+                                <select id="biddingTeam" class="w-full p-3 border rounded-lg text-lg">
+                                    <!-- Team options will be populated -->
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-lg font-semibold mb-2">Offerta (gettoni):</label>
+                                <input type="number" id="bidInput" min="1" class="w-full p-3 border rounded-lg text-lg" placeholder="Inserisci offerta">
+                            </div>
+                            
+                            <button onclick="placeBid()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg text-xl font-bold transition-all">
+                                🎯 Fai Offerta!
+                            </button>
+                        </div>
+                        
+                        <div id="timer" class="mt-6 text-center">
+                            <div class="text-3xl font-bold text-red-600" id="timeLeft">30</div>
+                            <p class="text-lg text-gray-600">secondi rimasti</p>
+                        </div>
+                        
+                        <button onclick="endCurrentAuction()" class="w-full mt-4 bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-lg text-lg font-bold transition-all">
+                            ⏰ Termina Asta
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Auction History -->
+            <div class="bg-white rounded-lg p-6">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">📊 Risultati Aste</h3>
+                <div id="auctionHistory" class="space-y-2">
+                    <!-- Auction results will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Results -->
+        <div id="resultsScreen" class="hidden bg-white rounded-lg p-8">
+            <h2 class="text-5xl font-bold text-purple-800 mb-8 text-center">🏆 RISULTATI FINALI</h2>
+            
+            <div id="finalRankings" class="space-y-4 mb-8">
+                <!-- Final rankings will be displayed here -->
+            </div>
+            
+            <div class="text-center">
+                <button onclick="resetGame()" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-lg text-xl font-bold transition-all">
+                    🔄 Nuovo Gioco
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game data
+        const skills = [
+            { name: "Pensiero Critico", emoji: "🧠", description: "Analizzare e valutare informazioni", points: 10 },
+            { name: "Lavoro di Squadra", emoji: "🤝", description: "Collaborare efficacemente", points: 9 },
+            { name: "Creatività", emoji: "🎨", description: "Pensare fuori dagli schemi", points: 8 },
+            { name: "Tenacia", emoji: "💪", description: "Non arrendersi mai", points: 8 },
+            { name: "Organizzazione", emoji: "📋", description: "Pianificare e gestire", points: 7 },
+            { name: "Empatia", emoji: "❤️", description: "Comprendere gli altri", points: 9 },
+            { name: "Comunicazione", emoji: "🗣️", description: "Esprimersi chiaramente", points: 10 },
+            { name: "Leadership", emoji: "🎯", description: "Guidare e ispirare", points: 8 },
+            { name: "Adattabilità", emoji: "🔄", description: "Gestire i cambiamenti", points: 7 },
+            { name: "Problem Solving", emoji: "⚡", description: "Risolvere i problemi", points: 10 },
+            { name: "Intelligenza Emotiva", emoji: "🎭", description: "Gestire le emozioni", points: 9 },
+            { name: "Autostima", emoji: "🌟", description: "Credere in se stessi", points: 8 },
+            { name: "Curiosità", emoji: "🔍", description: "Voglia di imparare", points: 7 },
+            { name: "Resilienza", emoji: "🛡️", description: "Superare le difficoltà", points: 9 }
+        ];
+
+        let gameState = {
+            teams: [],
+            currentSkillIndex: 0,
+            currentBid: 0,
+            currentBidTeam: null,
+            timer: null,
+            timeLeft: 30,
+            auctionResults: [],
+            tokensPerTeam: 20
+        };
+
+        function startGame() {
+            // Get team names
+            gameState.teams = [];
+            for (let i = 1; i <= 6; i++) {
+                const teamName = document.getElementById(`team${i}`).value || `Squadra ${i}`;
+                gameState.teams.push({
+                    name: teamName,
+                    tokens: parseInt(document.getElementById('tokensPerTeam').value),
+                    skills: [],
+                    totalPoints: 0
+                });
+            }
+            
+            gameState.tokensPerTeam = parseInt(document.getElementById('tokensPerTeam').value);
+            gameState.timeLeft = parseInt(document.getElementById('bidTime').value);
+            
+            // Hide setup, show game
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            // Initialize game display
+            displayTeams();
+            populateTeamSelect();
+            startNextAuction();
+        }
+
+        function displayTeams() {
+            const container = document.getElementById('teams-container');
+            container.innerHTML = '';
+            
+            gameState.teams.forEach((team, index) => {
+                const teamCard = document.createElement('div');
+                teamCard.className = 'team-card bg-white p-4 rounded-lg text-center';
+                teamCard.innerHTML = `
+                    <h3 class="font-bold text-lg text-purple-700 mb-2">${team.name}</h3>
+                    <div class="text-2xl font-bold text-green-600">${team.tokens} 🪙</div>
+                    <div class="text-sm text-gray-600">${team.skills.length} competenze</div>
+                    <div class="text-sm font-semibold text-blue-600">${team.totalPoints} punti</div>
+                `;
+                container.appendChild(teamCard);
+            });
+        }
+
+        function populateTeamSelect() {
+            const select = document.getElementById('biddingTeam');
+            select.innerHTML = '';
+            
+            gameState.teams.forEach((team, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${team.name} (${team.tokens} gettoni)`;
+                select.appendChild(option);
+            });
+        }
+
+        function startNextAuction() {
+            if (gameState.currentSkillIndex >= skills.length) {
+                endGame();
+                return;
+            }
+            
+            const skill = skills[gameState.currentSkillIndex];
+            
+            // Reset auction state
+            gameState.currentBid = 0;
+            gameState.currentBidTeam = null;
+            gameState.timeLeft = parseInt(document.getElementById('bidTime').value);
+            
+            // Update display
+            document.getElementById('auctionProgress').textContent = 
+                `Asta ${gameState.currentSkillIndex + 1} di ${skills.length}`;
+            
+            document.getElementById('currentSkillCard').innerHTML = `
+                <div class="text-6xl mb-4">${skill.emoji}</div>
+                <h3 class="text-3xl font-bold mb-2">${skill.name}</h3>
+                <p class="text-xl opacity-90 mb-4">${skill.description}</p>
+                <div class="bg-white bg-opacity-20 rounded-lg p-3">
+                    <p class="text-lg font-semibold">Valore: ${skill.points} punti</p>
+                </div>
+            `;
+            
+            updateBidDisplay();
+            startTimer();
+        }
+
+        function updateBidDisplay() {
+            document.getElementById('bidAmount').textContent = gameState.currentBid;
+            document.getElementById('bidTeam').textContent = 
+                gameState.currentBidTeam ? gameState.teams[gameState.currentBidTeam].name : 'Nessuna';
+        }
+
+        function startTimer() {
+            clearInterval(gameState.timer);
+            
+            gameState.timer = setInterval(() => {
+                gameState.timeLeft--;
+                document.getElementById('timeLeft').textContent = gameState.timeLeft;
+                
+                if (gameState.timeLeft <= 0) {
+                    endCurrentAuction();
+                }
+            }, 1000);
+        }
+
+        function placeBid() {
+            const teamIndex = parseInt(document.getElementById('biddingTeam').value);
+            const bidAmount = parseInt(document.getElementById('bidInput').value);
+            const team = gameState.teams[teamIndex];
+            
+            // Validation
+            if (!bidAmount || bidAmount <= gameState.currentBid) {
+                alert('L\'offerta deve essere maggiore dell\'offerta attuale!');
+                return;
+            }
+            
+            if (bidAmount > team.tokens) {
+                alert('La squadra non ha abbastanza gettoni!');
+                return;
+            }
+            
+            // Update bid
+            gameState.currentBid = bidAmount;
+            gameState.currentBidTeam = teamIndex;
+            
+            // Visual feedback
+            document.getElementById('currentBid').classList.add('bid-animation');
+            setTimeout(() => {
+                document.getElementById('currentBid').classList.remove('bid-animation');
+            }, 500);
+            
+            updateBidDisplay();
+            document.getElementById('bidInput').value = '';
+            
+            // Reset timer
+            gameState.timeLeft = parseInt(document.getElementById('bidTime').value);
+        }
+
+        function endCurrentAuction() {
+            clearInterval(gameState.timer);
+            
+            const skill = skills[gameState.currentSkillIndex];
+            
+            if (gameState.currentBidTeam !== null) {
+                // Award skill to winning team
+                const winningTeam = gameState.teams[gameState.currentBidTeam];
+                winningTeam.tokens -= gameState.currentBid;
+                winningTeam.skills.push(skill);
+                winningTeam.totalPoints += skill.points;
+                
+                // Add to history
+                gameState.auctionResults.push({
+                    skill: skill,
+                    winner: winningTeam.name,
+                    price: gameState.currentBid
+                });
+                
+                // Visual celebration
+                document.getElementById('currentSkillCard').classList.add('winner-celebration');
+                
+                // Update auction history
+                updateAuctionHistory();
+            } else {
+                // No bids - skill goes unsold
+                gameState.auctionResults.push({
+                    skill: skill,
+                    winner: 'Nessuno',
+                    price: 0
+                });
+            }
+            
+            // Update displays
+            displayTeams();
+            populateTeamSelect();
+            
+            // Move to next auction
+            gameState.currentSkillIndex++;
+            
+            setTimeout(() => {
+                document.getElementById('currentSkillCard').classList.remove('winner-celebration');
+                startNextAuction();
+            }, 2000);
+        }
+
+        function updateAuctionHistory() {
+            const container = document.getElementById('auctionHistory');
+            const result = gameState.auctionResults[gameState.auctionResults.length - 1];
+            
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'flex justify-between items-center bg-gray-50 p-3 rounded';
+            resultDiv.innerHTML = `
+                <span>${result.skill.emoji} ${result.skill.name}</span>
+                <span class="font-semibold">${result.winner} - ${result.price} gettoni</span>
+            `;
+            
+            container.appendChild(resultDiv);
+        }
+
+        function endGame() {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultsScreen').classList.remove('hidden');
+            
+            // Sort teams by points
+            const sortedTeams = [...gameState.teams].sort((a, b) => b.totalPoints - a.totalPoints);
+            
+            const container = document.getElementById('finalRankings');
+            container.innerHTML = '';
+            
+            sortedTeams.forEach((team, index) => {
+                const rankDiv = document.createElement('div');
+                rankDiv.className = `p-6 rounded-lg ${index === 0 ? 'bg-yellow-100 border-4 border-yellow-400' : 'bg-gray-100'}`;
+                
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '🏅';
+                
+                rankDiv.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center">
+                            <span class="text-4xl mr-4">${medal}</span>
+                            <div>
+                                <h3 class="text-2xl font-bold">${team.name}</h3>
+                                <p class="text-lg text-gray-600">${team.skills.length} competenze acquisite</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-3xl font-bold text-purple-600">${team.totalPoints} punti</div>
+                            <div class="text-lg text-gray-600">${team.tokens} gettoni rimasti</div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <p class="font-semibold mb-2">Competenze acquisite:</p>
+                        <div class="flex flex-wrap gap-2">
+                            ${team.skills.map(skill => `<span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm">${skill.emoji} ${skill.name}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(rankDiv);
+            });
+        }
+
+        function resetGame() {
+            // Reset game state
+            gameState = {
+                teams: [],
+                currentSkillIndex: 0,
+                currentBid: 0,
+                currentBidTeam: null,
+                timer: null,
+                timeLeft: 30,
+                auctionResults: [],
+                tokensPerTeam: 20
+            };
+            
+            // Clear displays
+            document.getElementById('auctionHistory').innerHTML = '';
+            
+            // Show setup screen
+            document.getElementById('resultsScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.remove('hidden');
+        }
+
+        // Initialize
+        document.getElementById('timeLeft').textContent = document.getElementById('bidTime').value;
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9719b72f15f0ed62',t:'MTc1NTYwNzE4NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
